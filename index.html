@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aesthetic Wallpapers — Curated Gallery</title>
+  <meta name="description" content="Browse, search, filter by color & resolution, preview, and download 380+ curated aesthetic wallpapers for Desktop, Unix, UltraWide, Mobile, and Live setups." />
+  <link rel="icon" type="image/png" href="assets/rounded-shark.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#" class="brand" id="brandReset" title="Reset all filters">
+        <img src="assets/rounded-shark.png" alt="Aesthetic Wallpapers logo" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-title">Aesthetic Wallpapers</span>
+          <span class="brand-subtitle" id="totalCountLabel">Loading collection…</span>
+        </div>
+      </a>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search tags, themes, distros, resolutions (e.g. nord, arch, cyberpunk, 4k)…"
+          autocomplete="off"
+          aria-label="Search wallpapers"
+        />
+        <kbd class="search-kbd" id="searchKbd" title="Press / to focus">/</kbd>
+        <button type="button" id="clearSearchBtn" class="icon-clear hidden" aria-label="Clear search">&times;</button>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="randomBtn" class="btn btn-ghost" title="Open a random wallpaper (R)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true">
+            <polyline points="16 3 21 3 21 8" />
+            <line x1="4" y1="20" x2="21" y2="3" />
+            <polyline points="21 16 21 21 16 21" />
+            <line x1="15" y1="15" x2="21" y2="21" />
+            <line x1="4" y1="4" x2="9" y2="9" />
+          </svg>
+          <span>Surprise Me</span>
+        </button>
+
+        <a
+          href="https://github.com/D3Ext/aesthetic-wallpapers"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-outline"
+          title="View source repository on GitHub"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1-.02-1.96-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.7 5.39-5.26 5.67.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z" />
+          </svg>
+          <span class="hide-sm">GitHub</span>
+        </a>
+      </div>
+    </div>
+
+    <nav class="toolbar" aria-label="Wallpaper filters">
+      <div class="toolbar-inner">
+        <div class="category-tabs" id="categoryTabs" role="tablist"></div>
+
+        <div class="toolbar-controls">
+          <div class="color-strip" id="colorStrip" role="group" aria-label="Filter by dominant color"></div>
+
+          <div class="select-group">
+            <select id="packFilter" class="control-select" aria-label="Filter by source pack">
+              <option value="all">All Packs</option>
+            </select>
+
+            <select id="themeFilter" class="control-select" aria-label="Filter by collection theme">
+              <option value="all">All Themes</option>
+            </select>
+
+            <select id="tierFilter" class="control-select" aria-label="Filter by resolution">
+              <option value="all">All Resolutions</option>
+              <option value="4K+">4K+ Ultra HD</option>
+              <option value="2K / QHD">2K / QHD</option>
+              <option value="1080p">1080p Full HD</option>
+              <option value="HD">HD</option>
+              <option value="Compact">Compact (&lt;720p)</option>
+              <option value="Animated">Animated GIF</option>
+            </select>
+
+            <select id="sortSelect" class="control-select" aria-label="Sort wallpapers">
+              <option value="curated">Curated Order</option>
+              <option value="resolution">Highest Resolution</option>
+              <option value="size">Largest File</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="shuffle">Shuffle</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-content">
+    <section class="status-bar" id="statusBar">
+      <div class="status-left">
+        <span id="resultsSummary" class="results-summary">Loading wallpapers…</span>
+        <div id="activeChips" class="active-chips"></div>
+      </div>
+      <div class="status-right">
+        <div class="quick-tags" id="quickTags" aria-label="Popular tags"></div>
+        <button type="button" id="resetFiltersBtn" class="btn-link hidden">Reset all</button>
+      </div>
+    </section>
+
+    <section id="gallery" class="gallery-masonry" aria-live="polite"></section>
+
+    <div id="emptyState" class="empty-state hidden">
+      <div class="empty-icon">✦</div>
+      <h2>No matching wallpapers</h2>
+      <p>Try clearing a color, resolution, or tag filter to explore the rest of the collection.</p>
+      <button type="button" id="emptyResetBtn" class="btn btn-primary">Show all wallpapers</button>
+    </div>
+
+    <div id="loadMoreWrap" class="load-more-wrap hidden">
+      <button type="button" id="loadMoreBtn" class="btn btn-outline">Load more wallpapers</button>
+      <button type="button" id="loadAllBtn" class="btn btn-ghost">Show all remaining</button>
+    </div>
+  </main>
+
+  <!-- Studio Lightbox Modal -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <div class="lightbox-backdrop" id="lbBackdrop"></div>
+    <div class="lightbox-shell">
+      <button type="button" id="lbClose" class="lb-close" aria-label="Close preview (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="lb-stage-wrap">
+        <div class="lb-stage-toolbar">
+          <div class="preview-modes" role="group" aria-label="Screen preview mode">
+            <button type="button" class="mode-btn active" data-mode="clean">Clean</button>
+            <button type="button" class="mode-btn" data-mode="desktop">Desktop Rice</button>
+            <button type="button" class="mode-btn" data-mode="mobile">Lockscreen</button>
+          </div>
+          <span class="lb-counter" id="lbCounter">1 / 1</span>
+        </div>
+
+        <div class="lb-stage" id="lbStage" data-mode="clean">
+          <button type="button" id="lbPrev" class="lb-nav lb-prev" aria-label="Previous wallpaper (Left Arrow)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          <div class="lb-canvas" id="lbCanvas">
+            <div class="lb-spinner" id="lbSpinner"></div>
+            <img id="lbImage" src="" alt="" class="lb-image" />
+
+            <!-- Simulated Desktop Rice Topbar -->
+            <div class="mock-desktop-ui" aria-hidden="true">
+              <div class="waybar">
+                <div class="waybar-group">
+                  <span class="waybar-pill accent">1</span>
+                  <span class="waybar-pill">2</span>
+                  <span class="waybar-pill">3</span>
+                  <span class="waybar-pill">4</span>
+                </div>
+                <div class="waybar-pill waybar-clock" id="mockDesktopTime">15:40 · Tue 15 Dec</div>
+                <div class="waybar-group">
+                  <span class="waybar-pill">CPU 12%</span>
+                  <span class="waybar-pill">Wi-Fi</span>
+                  <span class="waybar-pill">100%</span>
+                </div>
+              </div>
+              <div class="mock-dock">
+                <span>Term</span><span>Code</span><span>Browser</span><span>Files</span>
+              </div>
+            </div>
+
+            <!-- Simulated Mobile Lockscreen Overlay -->
+            <div class="mock-mobile-ui" aria-hidden="true">
+              <div class="lock-time" id="mockMobileTime">15:40</div>
+              <div class="lock-date" id="mockMobileDate">Tuesday, December 15</div>
+              <div class="lock-pill"></div>
+            </div>
+          </div>
+
+          <button type="button" id="lbNext" class="lb-nav lb-next" aria-label="Next wallpaper (Right Arrow)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <aside class="lb-sidebar">
+        <div class="lb-header">
+          <div class="lb-categories" id="lbCategories"></div>
+          <h2 id="lbTitle" class="lb-title">Wallpaper Title</h2>
+          <p id="lbFilename" class="lb-filename">filename.png</p>
+        </div>
+
+        <div class="lb-actions-primary">
+          <a id="lbDownload" href="#" download class="btn btn-primary btn-full">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download Full-Res</span>
+          </a>
+          <button type="button" id="lbFavBtn" class="btn btn-outline btn-icon-label" title="Save to favorites (F)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            <span id="lbFavLabel">Favorite</span>
+          </button>
+        </div>
+
+        <dl class="lb-specs">
+          <div class="spec-item">
+            <dt>Resolution</dt>
+            <dd id="lbResolution">—</dd>
+          </div>
+          <div class="spec-item">
+            <dt>Quality Tier</dt>
+            <dd id="lbTier">—</dd>
+          </div>
+          <div class="spec-item">
+            <dt>Aspect</dt>
+            <dd id="lbAspect">—</dd>
+          </div>
+          <div class="spec-item">
+            <dt>Format / Size</dt>
+            <dd id="lbFormatSize">—</dd>
+          </div>
+        </dl>
+
+        <div class="lb-section">
+          <h3>Color Palette <span class="hint">Click to copy hex</span></h3>
+          <div id="lbPalette" class="palette-row"></div>
+        </div>
+
+        <div class="lb-section">
+          <h3>Tags <span class="hint">Click to filter</span></h3>
+          <div id="lbTags" class="lb-tags"></div>
+        </div>
+
+        <div class="lb-section lb-links">
+          <button type="button" id="copyRawUrlBtn" class="btn btn-ghost btn-sm">Copy GitHub Raw URL</button>
+          <button type="button" id="copyPathBtn" class="btn btn-ghost btn-sm">Copy Local Path</button>
+        </div>
+
+        <div class="lb-shortcuts">
+          <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> Navigate</span>
+          <span><kbd>F</kbd> Favorite</span>
+          <span><kbd>Esc</kbd> Close</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="data/wallpapers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

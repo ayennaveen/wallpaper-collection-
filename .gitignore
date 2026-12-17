@@ -1,0 +1,8 @@
+# Exclude local server runtime PID and large .zip archives (>100 MB GitHub limit)
+.server.pid
+*.zip
++++/*.zip
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
