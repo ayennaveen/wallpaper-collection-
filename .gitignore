@@ -1,5 +1,6 @@
-# Exclude local server runtime PID and large .zip archives (>100 MB GitHub limit)
+# Exclude local server runtime PID, secrets, and large .zip archives (>100 MB GitHub limit)
 .server.pid
+.env
 *.zip
 +++/*.zip
 __pycache__/

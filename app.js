@@ -4,6 +4,16 @@
   const PAGE_BATCH = 48;
   const FAVORITES_KEY = "aesthetic_wallpapers_favorites_v1";
 
+  // Set B2_PUBLIC_BASE to "https://f005.backblazeb2.com/file/wallpaper-collection" once your B2 bucket is public
+  const B2_PUBLIC_BASE = "";
+  const ACTIVE_CDN_BASE = new URLSearchParams(window.location.search).get("cdn") === "b2"
+    ? "https://f005.backblazeb2.com/file/wallpaper-collection"
+    : B2_PUBLIC_BASE;
+
+  function assetUrl(relPath) {
+    return ACTIVE_CDN_BASE ? `${ACTIVE_CDN_BASE}/${relPath}` : relPath;
+  }
+
   const COLOR_OPTIONS = [
     { id: "all", label: "All colors", hex: "" },
     { id: "monochrome", label: "Dark / Monochrome", hex: "#2a2f3a" },
@@ -449,7 +459,7 @@
     media.style.backgroundColor = item.palette?.[0] || "#161b26";
 
     const img = document.createElement("img");
-    img.src = item.thumb;
+    img.src = assetUrl(item.thumb);
     img.alt = `${item.title} (${item.width}x${item.height})`;
     img.loading = index < 12 ? "eager" : "lazy";
     img.decoding = "async";
@@ -478,7 +488,7 @@
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
         </button>
-        <a href="${item.src}" download="${escapeHtml(item.filename)}" class="card-action-btn dl-btn" aria-label="Download ${escapeHtml(item.filename)}" title="Download full resolution">
+        <a href="${assetUrl(item.src)}" download="${escapeHtml(item.filename)}" class="card-action-btn dl-btn" aria-label="Download ${escapeHtml(item.filename)}" title="Download full resolution">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
@@ -602,13 +612,13 @@
       el.lbSpinner.classList.add("hidden");
       el.lbImage.style.opacity = "1";
     };
-    el.lbImage.src = item.src;
+    el.lbImage.src = assetUrl(item.src);
     el.lbImage.alt = item.title;
 
     el.lbCounter.textContent = `${index + 1} / ${state.filtered.length}`;
     el.lbTitle.textContent = item.title;
     el.lbFilename.textContent = decodeURIComponent(item.src);
-    el.lbDownload.href = item.src;
+    el.lbDownload.href = assetUrl(item.src);
     el.lbDownload.download = item.filename;
 
     const badges = [...item.categories];
