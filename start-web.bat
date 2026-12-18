@@ -23,7 +23,7 @@ if %errorlevel%==0 (
     echo Server is already running on %URL%
 ) else (
     echo Starting Aesthetic Wallpapers server on %URL%...
-    powershell -NoProfile -Command "$p = Start-Process -FilePath 'python' -ArgumentList '-m','http.server','%PORT%','--bind','127.0.0.1' -WindowStyle Hidden -PassThru; $p.Id | Out-File -FilePath '.server.pid' -Encoding ascii"
+    powershell -NoProfile -Command "$p = Start-Process -FilePath 'python' -ArgumentList 'scripts\server.py','%PORT%' -WorkingDirectory '%~dp0' -WindowStyle Hidden -PassThru; $p.Id | Out-File -FilePath '.server.pid' -Encoding ascii"
     timeout /t 1 /nobreak >nul 2>nul || ping 127.0.0.1 -n 2 >nul
 )
 

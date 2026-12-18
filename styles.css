@@ -986,6 +986,218 @@ body {
   background: rgba(255, 255, 255, 0.82);
 }
 
+/* Preview-only AI Upscale Bar */
+.lb-upscale-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(137, 220, 235, 0.04);
+  flex-wrap: wrap;
+}
+
+.upscale-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.upscale-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.upscale-select,
+.upscale-select-sm {
+  height: 30px;
+  font-size: 0.76rem;
+  padding: 0 8px;
+}
+
+.upscale-status {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* Simulated Windows 10 & Windows 11 Overlays */
+.mock-win10-ui,
+.mock-win11-ui {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.lb-stage[data-mode="win10"] .mock-win10-ui,
+.lb-stage[data-mode="win11"] .mock-win11-ui {
+  display: flex;
+}
+
+.win-desktop-icons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  width: fit-content;
+}
+
+.win-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 62px;
+  font-size: 0.65rem;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.win-glyph {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.win10-taskbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 10px;
+  background: rgba(16, 20, 28, 0.88);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.7rem;
+  color: #eef2f8;
+}
+
+.win10-left,
+.win10-tray {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.win10-start {
+  font-size: 0.95rem;
+  color: #4cc2ff;
+  padding-inline: 4px;
+}
+
+.win10-search {
+  padding: 3px 14px 3px 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #333;
+  font-size: 0.66rem;
+  border-radius: 2px;
+}
+
+.win10-app {
+  padding: 4px 8px;
+  font-size: 0.68rem;
+  color: #d6deeb;
+}
+
+.win10-app.active {
+  background: rgba(255, 255, 255, 0.12);
+  border-bottom: 2px solid #4cc2ff;
+}
+
+.win10-clock,
+.win11-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+  font-size: 0.62rem;
+}
+
+.win11-taskbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 38px;
+  padding: 0 12px;
+  background: rgba(20, 24, 34, 0.78);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.7rem;
+  color: #f1f5f9;
+}
+
+.win11-widgets {
+  font-size: 0.68rem;
+  color: #e2e8f0;
+}
+
+.win11-center {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.win11-start {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(96, 205, 255, 0.18);
+  color: #60cdff;
+  font-size: 0.85rem;
+}
+
+.win11-search {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.65rem;
+  color: #cbd5e1;
+}
+
+.win11-app {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+}
+
+.win11-app.active {
+  background: rgba(255, 255, 255, 0.12);
+  position: relative;
+}
+
+.win11-app.active::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 99px;
+  background: #60cdff;
+}
+
+.win11-tray {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 0.66rem;
+}
+
 /* Lightbox Sidebar */
 .lb-sidebar {
   display: flex;
@@ -1434,6 +1646,22 @@ body {
   .lb-stage-toolbar {
     padding: 8px 50px 8px 10px;
     gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .preview-modes {
+    flex-wrap: wrap;
+  }
+
+  .lb-upscale-bar {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .win10-search,
+  .win11-search,
+  .win11-widgets {
+    display: none;
   }
 
   .mode-btn {

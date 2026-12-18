@@ -39,6 +39,7 @@ SYNC_TARGETS = [
     "+++/Wallpapers-main",
     "+++/Wallpapers-master",
     "+++/Wallpapers-pack-3",
+    "+++/mylinuxforwork-wallpaper",
 ]
 
 EXTRA_MIMES = {

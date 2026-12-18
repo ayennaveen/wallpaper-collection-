@@ -1,8 +1,10 @@
-# Exclude local server runtime PID, secrets, and large .zip archives (>100 MB GitHub limit)
+# Exclude local server runtime PID, secrets, local Upscayl binaries/cache, and large .zip archives
 .server.pid
 .env
 *.zip
 +++/*.zip
+tools/
+upscaled/
 __pycache__/
 *.pyc
 .DS_Store

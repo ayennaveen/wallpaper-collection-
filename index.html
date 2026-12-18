@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=1478_upscale2" />
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -54,7 +54,7 @@
         </button>
 
         <a
-          href="https://github.com/D3Ext/aesthetic-wallpapers"
+          href="https://github.com/ayennaveen/wallpaper-collection-"
           target="_blank"
           rel="noopener noreferrer"
           class="btn btn-outline"
@@ -150,8 +150,30 @@
             <button type="button" class="mode-btn active" data-mode="clean">Clean</button>
             <button type="button" class="mode-btn" data-mode="desktop">Desktop Rice</button>
             <button type="button" class="mode-btn" data-mode="mobile">Lockscreen</button>
+            <button type="button" class="mode-btn" data-mode="win10">Windows 10</button>
+            <button type="button" class="mode-btn" data-mode="win11">Windows 11</button>
           </div>
           <span class="lb-counter" id="lbCounter">1 / 1</span>
+        </div>
+
+        <div class="lb-upscale-bar" id="lbUpscaleBar">
+          <div class="upscale-controls">
+            <span class="upscale-badge" title="Powered by Upscayl AI">AI Upscale</span>
+            <select id="upscaleModel" class="control-select upscale-select" aria-label="Upscale AI model">
+              <option value="realesr-animevideov3-x2">Fast AI (x2)</option>
+              <option value="upscayl-lite-4x">Upscayl Lite (4x)</option>
+              <option value="upscayl-standard-4x">Upscayl Standard (4x)</option>
+              <option value="digital-art-4x">Digital Art (4x)</option>
+              <option value="ultrasharp-4x">UltraSharp (4x)</option>
+            </select>
+            <select id="upscaleScale" class="control-select upscale-select-sm" aria-label="Upscale factor">
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+            </select>
+            <button type="button" id="upscaleBtn" class="btn btn-primary btn-sm">Upscale</button>
+            <button type="button" id="upscaleCompareBtn" class="btn btn-outline btn-sm hidden">Show Original</button>
+          </div>
+          <span id="upscaleStatus" class="upscale-status"></span>
         </div>
 
         <div class="lb-stage" id="lbStage" data-mode="clean">
@@ -191,6 +213,55 @@
               <div class="lock-time" id="mockMobileTime">15:40</div>
               <div class="lock-date" id="mockMobileDate">Tuesday, December 15</div>
               <div class="lock-pill"></div>
+            </div>
+
+            <!-- Simulated Windows 10 Overlay -->
+            <div class="mock-win10-ui" aria-hidden="true">
+              <div class="win-desktop-icons">
+                <div class="win-icon"><span class="win-glyph">🗑</span><span>Recycle Bin</span></div>
+                <div class="win-icon"><span class="win-glyph">💻</span><span>This PC</span></div>
+              </div>
+              <div class="win10-taskbar">
+                <div class="win10-left">
+                  <span class="win10-start" title="Start">&#8862;</span>
+                  <span class="win10-search">Type here to search</span>
+                  <span class="win10-app active">Edge</span>
+                  <span class="win10-app">Files</span>
+                  <span class="win10-app">Code</span>
+                </div>
+                <div class="win10-tray">
+                  <span>ENG</span>
+                  <div class="win10-clock">
+                    <span id="mockWin10Time">11:05 AM</span>
+                    <span id="mockWin10Date">12/18/2026</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simulated Windows 11 Overlay -->
+            <div class="mock-win11-ui" aria-hidden="true">
+              <div class="win-desktop-icons">
+                <div class="win-icon"><span class="win-glyph">🗑</span><span>Recycle Bin</span></div>
+                <div class="win-icon"><span class="win-glyph">📁</span><span>Wallpapers</span></div>
+              </div>
+              <div class="win11-taskbar">
+                <div class="win11-widgets">24°C</div>
+                <div class="win11-center">
+                  <span class="win11-start" title="Start">&#10070;</span>
+                  <span class="win11-search">Search</span>
+                  <span class="win11-app active">Explorer</span>
+                  <span class="win11-app">Edge</span>
+                  <span class="win11-app">Terminal</span>
+                </div>
+                <div class="win11-tray">
+                  <span>Wi-Fi</span>
+                  <div class="win11-clock">
+                    <span id="mockWin11Time">11:05 AM</span>
+                    <span id="mockWin11Date">12/18/2026</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -271,7 +342,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="data/wallpapers.js?v=1478"></script>
-  <script src="app.js?v=1478"></script>
+  <script src="data/wallpapers.js?v=1644"></script>
+  <script src="app.js?v=1478_upscale2"></script>
 </body>
 </html>

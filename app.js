@@ -54,6 +54,8 @@
     favorites: new Set(),
     activeIndex: -1,
     previewMode: "clean",
+    hasUpscaylServer: false,
+    upscaled: null,
     colCount: 4,
     colElements: [],
     colHeights: [],
@@ -109,6 +111,16 @@
     mockDesktopTime: document.getElementById("mockDesktopTime"),
     mockMobileTime: document.getElementById("mockMobileTime"),
     mockMobileDate: document.getElementById("mockMobileDate"),
+    mockWin10Time: document.getElementById("mockWin10Time"),
+    mockWin10Date: document.getElementById("mockWin10Date"),
+    mockWin11Time: document.getElementById("mockWin11Time"),
+    mockWin11Date: document.getElementById("mockWin11Date"),
+    lbUpscaleBar: document.getElementById("lbUpscaleBar"),
+    upscaleModel: document.getElementById("upscaleModel"),
+    upscaleScale: document.getElementById("upscaleScale"),
+    upscaleBtn: document.getElementById("upscaleBtn"),
+    upscaleCompareBtn: document.getElementById("upscaleCompareBtn"),
+    upscaleStatus: document.getElementById("upscaleStatus"),
     toast: document.getElementById("toast"),
   };
 
@@ -592,9 +604,135 @@
     const mm = String(now.getMinutes()).padStart(2, "0");
     const shortDate = now.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" });
     const longDate = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    const time12 = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    const slashDate = now.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "numeric" });
+
     el.mockDesktopTime.textContent = `${hh}:${mm} · ${shortDate}`;
     el.mockMobileTime.textContent = `${hh}:${mm}`;
     el.mockMobileDate.textContent = longDate;
+    if (el.mockWin10Time) el.mockWin10Time.textContent = time12;
+    if (el.mockWin10Date) el.mockWin10Date.textContent = slashDate;
+    if (el.mockWin11Time) el.mockWin11Time.textContent = time12;
+    if (el.mockWin11Date) el.mockWin11Date.textContent = slashDate;
+  }
+
+  function resetUpscaleUI(item) {
+    state.upscaled = null;
+    const isGif = item && item.format === "GIF";
+    el.lbUpscaleBar.classList.toggle("hidden", Boolean(isGif));
+    el.upscaleBtn.disabled = false;
+    el.upscaleBtn.textContent = "Upscale";
+    el.upscaleCompareBtn.classList.add("hidden");
+    el.upscaleStatus.textContent = state.hasUpscaylServer ? "Upscayl AI ready" : "Browser Upscale";
+  }
+
+  function applyUpscaledView(showUpscaled) {
+    const item = state.filtered[state.activeIndex];
+    if (!item || !state.upscaled) return;
+    state.upscaled.showing = showUpscaled;
+
+    if (showUpscaled) {
+      el.lbImage.src = state.upscaled.url;
+      el.lbDownload.href = state.upscaled.url;
+      el.lbDownload.download = state.upscaled.filename;
+      el.lbResolution.textContent = `${state.upscaled.width} × ${state.upscaled.height}`;
+      el.lbFormatSize.textContent = `PNG · ${formatBytes(state.upscaled.sizeBytes)}`;
+      el.upscaleCompareBtn.textContent = "Show Original";
+      el.upscaleStatus.textContent = `${state.upscaled.scale}x ${state.upscaled.label} (${state.upscaled.width}×${state.upscaled.height})`;
+    } else {
+      el.lbImage.src = assetUrl(item.src);
+      el.lbDownload.href = assetUrl(item.src);
+      el.lbDownload.download = item.filename;
+      el.lbResolution.textContent = `${item.width} × ${item.height}`;
+      el.lbFormatSize.textContent = `${item.format} · ${formatBytes(item.sizeBytes)}`;
+      el.upscaleCompareBtn.textContent = "Show Upscaled";
+      el.upscaleStatus.textContent = `Original (${item.width}×${item.height})`;
+    }
+  }
+
+  async function upscaleViaCanvas(item, scale) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = assetUrl(item.src);
+    });
+    const targetW = img.naturalWidth * scale;
+    const targetH = img.naturalHeight * scale;
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const url = URL.createObjectURL(blob);
+    const stem = item.filename.replace(/\.[^.]+$/, "");
+    return {
+      url,
+      filename: `${stem}_upscaled_${scale}x.png`,
+      width: targetW,
+      height: targetH,
+      sizeBytes: blob.size,
+      scale,
+      label: "HD Canvas",
+    };
+  }
+
+  async function handleUpscale() {
+    const item = state.filtered[state.activeIndex];
+    if (!item || item.format === "GIF") return;
+
+    const model = el.upscaleModel.value;
+    const scale = parseInt(el.upscaleScale.value, 10) || 2;
+    const targetSrc = item.src;
+
+    el.upscaleBtn.disabled = true;
+    el.upscaleBtn.textContent = "Upscaling…";
+    el.upscaleStatus.textContent = state.hasUpscaylServer
+      ? `Running ${model} (${scale}x)…`
+      : `Upscaling (${scale}x)…`;
+    el.lbSpinner.classList.remove("hidden");
+
+    try {
+      let result;
+      if (state.hasUpscaylServer) {
+        const res = await fetch("/api/upscale", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ src: item.src, model, scale }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        result = {
+          url: data.url,
+          filename: data.filename,
+          width: data.width,
+          height: data.height,
+          sizeBytes: data.sizeBytes,
+          scale,
+          label: "Upscayl AI",
+        };
+      } else {
+        result = await upscaleViaCanvas(item, scale);
+      }
+
+      if (state.filtered[state.activeIndex]?.src !== targetSrc) return;
+      state.upscaled = { ...result, showing: true };
+      el.upscaleCompareBtn.classList.remove("hidden");
+      applyUpscaledView(true);
+      showToast(`Upscaled to ${result.width}×${result.height}`);
+    } catch (err) {
+      console.error("Upscale failed:", err);
+      el.upscaleStatus.textContent = "Upscale failed";
+      showToast(err.message || "Upscale failed");
+    } finally {
+      el.lbSpinner.classList.add("hidden");
+      el.upscaleBtn.disabled = false;
+      el.upscaleBtn.textContent = "Upscale";
+    }
   }
 
   function openLightbox(index) {
@@ -603,6 +741,7 @@
     const item = state.filtered[index];
 
     updateMockClocks();
+    resetUpscaleUI(item);
     el.lightbox.classList.remove("hidden");
     document.body.style.overflow = "hidden";
 
@@ -785,6 +924,11 @@
       btn.addEventListener("click", () => setPreviewMode(btn.dataset.mode));
     });
 
+    el.upscaleBtn.addEventListener("click", handleUpscale);
+    el.upscaleCompareBtn.addEventListener("click", () => {
+      if (state.upscaled) applyUpscaledView(!state.upscaled.showing);
+    });
+
     document.addEventListener("keydown", (e) => {
       const inInput = document.activeElement === el.searchInput || document.activeElement?.tagName === "SELECT";
       if (e.key === "/" && !inInput && el.lightbox.classList.contains("hidden")) {
@@ -834,10 +978,31 @@
     return res.json();
   }
 
+  async function detectCapabilities() {
+    const host = window.location.hostname;
+    if (host !== "127.0.0.1" && host !== "localhost") {
+      state.hasUpscaylServer = false;
+      return;
+    }
+    try {
+      const res = await fetch("/api/capabilities", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        state.hasUpscaylServer = Boolean(data.upscayl);
+        if (!el.lightbox.classList.contains("hidden") && !state.upscaled) {
+          el.upscaleStatus.textContent = state.hasUpscaylServer ? "Upscayl AI ready" : "Browser Upscale";
+        }
+      }
+    } catch {
+      state.hasUpscaylServer = false;
+    }
+  }
+
   async function init() {
     loadFavorites();
     renderColorStrip();
     bindEvents();
+    detectCapabilities();
 
     try {
       const catalog = await loadCatalog();
