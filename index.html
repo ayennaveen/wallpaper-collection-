@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=1644_crop1" />
+  <link rel="stylesheet" href="styles.css?v=1644_sr1" />
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -158,13 +158,13 @@
 
         <div class="lb-upscale-bar" id="lbUpscaleBar">
           <div class="upscale-controls">
-            <span class="upscale-badge" title="Powered by Upscayl AI">AI Upscale</span>
+            <span class="upscale-badge" title="Powered by Upscayl AI & EASU+RCAS">AI Upscale</span>
             <select id="upscaleModel" class="control-select upscale-select" aria-label="Upscale AI model">
-              <option value="realesr-animevideov3-x2">Fast AI (x2)</option>
-              <option value="upscayl-lite-4x">Upscayl Lite (4x)</option>
-              <option value="upscayl-standard-4x">Upscayl Standard (4x)</option>
-              <option value="digital-art-4x">Digital Art (4x)</option>
-              <option value="ultrasharp-4x">UltraSharp (4x)</option>
+              <option value="ultrasharp-4x">UltraSharp AI (Crisp Detail)</option>
+              <option value="upscayl-standard-4x">Upscayl Standard (Balanced)</option>
+              <option value="digital-art-4x">Digital Art / Anime</option>
+              <option value="upscayl-lite-4x">Upscayl Lite (Fast)</option>
+              <option value="realesr-animevideov3-x2">Fast AI (x2 Smooth)</option>
             </select>
             <select id="upscaleScale" class="control-select upscale-select-sm" aria-label="Upscale factor">
               <option value="2">2x</option>
@@ -172,6 +172,11 @@
             </select>
             <button type="button" id="upscaleBtn" class="btn btn-primary btn-sm">Upscale</button>
             <button type="button" id="upscaleCompareBtn" class="btn btn-outline btn-sm hidden">Full Upscaled</button>
+            <div class="zoom-group hidden" id="lbZoomGroup" role="group" aria-label="Inspect pixel zoom">
+              <button type="button" class="zoom-btn active" data-zoom="1">Fit</button>
+              <button type="button" class="zoom-btn" data-zoom="2">2x</button>
+              <button type="button" class="zoom-btn" data-zoom="4">4x</button>
+            </div>
           </div>
           <span id="upscaleStatus" class="upscale-status"></span>
         </div>
@@ -209,8 +214,10 @@
 
           <div class="lb-canvas" id="lbCanvas">
             <div class="lb-spinner" id="lbSpinner"></div>
-            <img id="lbImage" src="" alt="" class="lb-image" />
-            <img id="lbImageOrig" src="" alt="" class="lb-image lb-image-orig hidden" aria-hidden="true" />
+            <div class="lb-zoom-layer" id="lbZoomLayer">
+              <img id="lbImage" src="" alt="" class="lb-image" />
+              <img id="lbImageOrig" src="" alt="" class="lb-image lb-image-orig hidden" aria-hidden="true" />
+            </div>
 
             <!-- Before/After Sliding Compare Bar (Clean preview mode only) -->
             <div class="lb-compare-overlay hidden" id="lbCompareOverlay">
@@ -386,6 +393,7 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="data/wallpapers.js?v=1644"></script>
-  <script src="app.js?v=1644_crop1"></script>
+  <script src="upscaler.js?v=1644_sr2"></script>
+  <script src="app.js?v=1644_sr2"></script>
 </body>
 </html>

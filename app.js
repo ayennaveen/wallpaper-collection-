@@ -56,6 +56,7 @@
     previewMode: "clean",
     hasUpscaylServer: false,
     upscaled: null,
+    cleanZoom: { scale: 1, tx: 0, ty: 0 },
     mobileCrop: { panX: 0.5, panY: 0.5, zoom: 1 },
     colCount: 4,
     colElements: [],
@@ -91,6 +92,7 @@
     lbClose: document.getElementById("lbClose"),
     lbStage: document.getElementById("lbStage"),
     lbCanvas: document.getElementById("lbCanvas"),
+    lbZoomLayer: document.getElementById("lbZoomLayer"),
     lbImage: document.getElementById("lbImage"),
     lbImageOrig: document.getElementById("lbImageOrig"),
     lbCompareOverlay: document.getElementById("lbCompareOverlay"),
@@ -125,6 +127,7 @@
     upscaleScale: document.getElementById("upscaleScale"),
     upscaleBtn: document.getElementById("upscaleBtn"),
     upscaleCompareBtn: document.getElementById("upscaleCompareBtn"),
+    lbZoomGroup: document.getElementById("lbZoomGroup"),
     upscaleStatus: document.getElementById("upscaleStatus"),
     lbMobileCropBar: document.getElementById("lbMobileCropBar"),
     cropPanX: document.getElementById("cropPanX"),
@@ -628,16 +631,68 @@
     if (el.mockWin11Date) el.mockWin11Date.textContent = slashDate;
   }
 
+  function applyCleanZoom() {
+    const isClean = state.previewMode === "clean";
+    const z = isClean ? state.cleanZoom.scale : 1;
+    el.lbStage.classList.toggle("zoomed", isClean && z > 1);
+    el.lbZoomGroup.classList.toggle("hidden", !isClean);
+
+    if (!isClean || z <= 1) {
+      state.cleanZoom = { scale: 1, tx: 0, ty: 0 };
+      el.lbZoomLayer.style.transform = "";
+    } else {
+      const rect = el.lbCanvas.getBoundingClientRect();
+      const maxTx = ((z - 1) * rect.width) / 2;
+      const maxTy = ((z - 1) * rect.height) / 2;
+      state.cleanZoom.tx = Math.max(-maxTx, Math.min(maxTx, state.cleanZoom.tx));
+      state.cleanZoom.ty = Math.max(-maxTy, Math.min(maxTy, state.cleanZoom.ty));
+      el.lbZoomLayer.style.transform = `translate(${state.cleanZoom.tx}px, ${state.cleanZoom.ty}px) scale(${z})`;
+    }
+
+    document.querySelectorAll(".zoom-btn").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.zoom) === (isClean ? state.cleanZoom.scale : 1));
+    });
+    updateCompareClip();
+  }
+
+  function setCleanZoom(scale) {
+    state.cleanZoom.scale = scale;
+    if (scale <= 1) {
+      state.cleanZoom.tx = 0;
+      state.cleanZoom.ty = 0;
+    }
+    applyCleanZoom();
+  }
+
+  function updateCompareClip() {
+    const showCompare = Boolean(
+      state.upscaled && state.upscaled.compare && state.previewMode === "clean"
+    );
+    if (!showCompare) {
+      el.lbImageOrig.style.clipPath = "";
+      return;
+    }
+    const s = Math.max(0, Math.min(1, Number(el.lbCompareSlider.value || 50) / 100));
+    el.lbCanvas.style.setProperty("--split", `${s * 100}%`);
+
+    const z = state.cleanZoom.scale;
+    if (z <= 1) {
+      el.lbImageOrig.style.clipPath = `inset(0 ${(1 - s) * 100}% 0 0)`;
+    } else {
+      const rect = el.lbCanvas.getBoundingClientRect();
+      const w = Math.max(rect.width, 1);
+      const u = Math.max(0, Math.min(1, 0.5 + ((s - 0.5) * w - state.cleanZoom.tx) / (w * z)));
+      el.lbImageOrig.style.clipPath = `inset(0 ${(1 - u) * 100}% 0 0)`;
+    }
+  }
+
   function updateCompareOverlay() {
     const showCompare = Boolean(
       state.upscaled && state.upscaled.compare && state.previewMode === "clean"
     );
     el.lbImageOrig.classList.toggle("hidden", !showCompare);
     el.lbCompareOverlay.classList.toggle("hidden", !showCompare);
-    if (showCompare) {
-      const val = el.lbCompareSlider.value || "50";
-      el.lbCanvas.style.setProperty("--split", `${val}%`);
-    }
+    updateCompareClip();
   }
 
   function resetUpscaleUI(item) {
@@ -650,8 +705,9 @@
     el.lbImageOrig.src = "";
     el.lbCompareSlider.value = "50";
     el.lbCanvas.style.setProperty("--split", "50%");
+    setCleanZoom(1);
     updateCompareOverlay();
-    el.upscaleStatus.textContent = state.hasUpscaylServer ? "Upscayl AI ready" : "Browser Upscale";
+    el.upscaleStatus.textContent = state.hasUpscaylServer ? "Upscayl AI ready" : "EASU+RCAS Super-Res";
   }
 
   function applyUpscaledView(compareMode) {
@@ -782,26 +838,25 @@
       img.onerror = reject;
       img.src = assetUrl(item.src);
     });
-    const targetW = img.naturalWidth * scale;
-    const targetH = img.naturalHeight * scale;
-    const canvas = document.createElement("canvas");
-    canvas.width = targetW;
-    canvas.height = targetH;
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, 0, 0, targetW, targetH);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-    const url = URL.createObjectURL(blob);
+
+    const out = typeof window.upscaleImageSuperRes === "function"
+      ? await window.upscaleImageSuperRes(img, scale)
+      : null;
+
+    if (!out) {
+      throw new Error("Super-res upscaler failed");
+    }
+
+    const url = URL.createObjectURL(out.blob);
     const stem = item.filename.replace(/\.[^.]+$/, "");
     return {
       url,
       filename: `${stem}_upscaled_${scale}x.png`,
-      width: targetW,
-      height: targetH,
-      sizeBytes: blob.size,
+      width: out.width,
+      height: out.height,
+      sizeBytes: out.blob.size,
       scale,
-      label: "HD Canvas",
+      label: out.label,
     };
   }
 
@@ -951,6 +1006,7 @@
     const showMobileCrop = mode === "mobile" && item && item.format !== "GIF";
     el.lbMobileCropBar.classList.toggle("hidden", !showMobileCrop);
     applyMobileCropPreview();
+    applyCleanZoom();
     updateCompareOverlay();
   }
 
@@ -1061,7 +1117,11 @@
     });
 
     el.lbCompareSlider.addEventListener("input", () => {
-      el.lbCanvas.style.setProperty("--split", `${el.lbCompareSlider.value}%`);
+      updateCompareClip();
+    });
+
+    document.querySelectorAll(".zoom-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setCleanZoom(Number(btn.dataset.zoom) || 1));
     });
 
     el.cropPanX.addEventListener("input", () => {
@@ -1080,31 +1140,72 @@
     el.cropResetBtn.addEventListener("click", resetMobileCrop);
     el.mobileCropDownloadBtn.addEventListener("click", downloadMobileCropped);
 
-    // Drag-to-pan directly inside the Lockscreen phone frame
+    // Drag-to-pan in Lockscreen mode OR Clean zoomed mode, and divider dragging when zoomed
     let dragState = null;
-    el.lbCanvas.addEventListener("pointerdown", (e) => {
-      if (state.previewMode !== "mobile") return;
-      dragState = {
-        id: e.pointerId,
-        startX: e.clientX,
-        startY: e.clientY,
-        panX: state.mobileCrop.panX,
-        panY: state.mobileCrop.panY,
+    const compareDivider = el.lbCompareOverlay.querySelector(".compare-divider");
+    if (compareDivider) {
+      compareDivider.addEventListener("pointerdown", (e) => {
+        if (state.previewMode !== "clean" || !state.upscaled?.compare) return;
+        e.stopPropagation();
+        dragState = { mode: "divider", id: e.pointerId };
+        compareDivider.setPointerCapture(e.pointerId);
+      });
+      compareDivider.addEventListener("pointermove", (e) => {
+        if (!dragState || dragState.mode !== "divider" || e.pointerId !== dragState.id) return;
+        const rect = el.lbCanvas.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 100));
+        el.lbCompareSlider.value = String(Math.round(pct));
+        updateCompareClip();
+      });
+      const endDiv = (e) => {
+        if (dragState && dragState.mode === "divider" && e.pointerId === dragState.id) dragState = null;
       };
-      el.lbCanvas.classList.add("dragging");
-      el.lbCanvas.setPointerCapture(e.pointerId);
+      compareDivider.addEventListener("pointerup", endDiv);
+      compareDivider.addEventListener("pointercancel", endDiv);
+    }
+
+    el.lbCanvas.addEventListener("pointerdown", (e) => {
+      if (state.previewMode === "mobile") {
+        dragState = {
+          mode: "mobile",
+          id: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          panX: state.mobileCrop.panX,
+          panY: state.mobileCrop.panY,
+        };
+        el.lbCanvas.classList.add("dragging");
+        el.lbCanvas.setPointerCapture(e.pointerId);
+      } else if (state.previewMode === "clean" && state.cleanZoom.scale > 1) {
+        dragState = {
+          mode: "cleanZoom",
+          id: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          tx: state.cleanZoom.tx,
+          ty: state.cleanZoom.ty,
+        };
+        el.lbCanvas.classList.add("dragging");
+        el.lbCanvas.setPointerCapture(e.pointerId);
+      }
     });
     el.lbCanvas.addEventListener("pointermove", (e) => {
       if (!dragState || e.pointerId !== dragState.id) return;
-      const rect = el.lbCanvas.getBoundingClientRect();
-      const dx = (e.clientX - dragState.startX) / Math.max(rect.width, 1);
-      const dy = (e.clientY - dragState.startY) / Math.max(rect.height, 1);
-      state.mobileCrop.panX = Math.max(0, Math.min(1, dragState.panX - dx * 0.7));
-      state.mobileCrop.panY = Math.max(0, Math.min(1, dragState.panY - dy * 0.7));
-      syncMobileCropSliders();
+      if (dragState.mode === "mobile") {
+        const rect = el.lbCanvas.getBoundingClientRect();
+        const dx = (e.clientX - dragState.startX) / Math.max(rect.width, 1);
+        const dy = (e.clientY - dragState.startY) / Math.max(rect.height, 1);
+        state.mobileCrop.panX = Math.max(0, Math.min(1, dragState.panX - dx * 0.7));
+        state.mobileCrop.panY = Math.max(0, Math.min(1, dragState.panY - dy * 0.7));
+        syncMobileCropSliders();
+      } else if (dragState.mode === "cleanZoom") {
+        state.cleanZoom.tx = dragState.tx + (e.clientX - dragState.startX);
+        state.cleanZoom.ty = dragState.ty + (e.clientY - dragState.startY);
+        applyCleanZoom();
+      }
     });
     const endDrag = (e) => {
-      if (!dragState || e.pointerId !== dragState.id) return;
+      if (!dragState || dragState.mode === "divider" || e.pointerId !== dragState.id) return;
       dragState = null;
       el.lbCanvas.classList.remove("dragging");
     };
@@ -1162,7 +1263,8 @@
 
   async function detectCapabilities() {
     const host = window.location.hostname;
-    if (host !== "127.0.0.1" && host !== "localhost") {
+    const forceBrowser = new URLSearchParams(window.location.search).get("upscale") === "browser";
+    if (forceBrowser || (host !== "127.0.0.1" && host !== "localhost")) {
       state.hasUpscaylServer = false;
       return;
     }
@@ -1172,7 +1274,7 @@
         const data = await res.json();
         state.hasUpscaylServer = Boolean(data.upscayl);
         if (!el.lightbox.classList.contains("hidden") && !state.upscaled) {
-          el.upscaleStatus.textContent = state.hasUpscaylServer ? "Upscayl AI ready" : "Browser Upscale";
+          el.upscaleStatus.textContent = state.hasUpscaylServer ? "Upscayl AI ready" : "EASU+RCAS Super-Res";
         }
       }
     } catch {

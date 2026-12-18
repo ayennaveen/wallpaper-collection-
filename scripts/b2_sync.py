@@ -31,6 +31,7 @@ SYNC_TARGETS = [
     "index.html",
     "styles.css",
     "app.js",
+    "upscaler.js",
     "favicon.ico",
     "assets",
     "data",
