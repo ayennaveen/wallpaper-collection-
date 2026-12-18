@@ -31,12 +31,14 @@ SYNC_TARGETS = [
     "index.html",
     "styles.css",
     "app.js",
+    "favicon.ico",
     "assets",
     "data",
     "thumbs",
     "images",
     "+++/Wallpapers-main",
     "+++/Wallpapers-master",
+    "+++/Wallpapers-pack-3",
 ]
 
 EXTRA_MIMES = {
