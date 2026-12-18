@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=1478_upscale2" />
+  <link rel="stylesheet" href="styles.css?v=1644_crop1" />
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -171,9 +171,33 @@
               <option value="4">4x</option>
             </select>
             <button type="button" id="upscaleBtn" class="btn btn-primary btn-sm">Upscale</button>
-            <button type="button" id="upscaleCompareBtn" class="btn btn-outline btn-sm hidden">Show Original</button>
+            <button type="button" id="upscaleCompareBtn" class="btn btn-outline btn-sm hidden">Full Upscaled</button>
           </div>
           <span id="upscaleStatus" class="upscale-status"></span>
+        </div>
+
+        <!-- Lockscreen Crop & Adjust Bar (only visible in Lockscreen mode) -->
+        <div class="lb-mobile-crop-bar hidden" id="lbMobileCropBar">
+          <div class="crop-sliders">
+            <span class="crop-badge">Crop &amp; Adjust</span>
+            <label class="crop-field" title="Horizontal position">
+              <span>X</span>
+              <input type="range" id="cropPanX" min="0" max="100" value="50" />
+            </label>
+            <label class="crop-field" title="Vertical position">
+              <span>Y</span>
+              <input type="range" id="cropPanY" min="0" max="100" value="50" />
+            </label>
+            <label class="crop-field" title="Zoom">
+              <span>Zoom</span>
+              <input type="range" id="cropZoom" min="100" max="300" value="100" />
+              <span id="cropZoomLabel" class="crop-val">1.0x</span>
+            </label>
+          </div>
+          <div class="crop-actions">
+            <button type="button" id="cropResetBtn" class="btn btn-ghost btn-sm">Reset</button>
+            <button type="button" id="mobileCropDownloadBtn" class="btn btn-primary btn-sm">Download Cropped</button>
+          </div>
         </div>
 
         <div class="lb-stage" id="lbStage" data-mode="clean">
@@ -186,6 +210,25 @@
           <div class="lb-canvas" id="lbCanvas">
             <div class="lb-spinner" id="lbSpinner"></div>
             <img id="lbImage" src="" alt="" class="lb-image" />
+            <img id="lbImageOrig" src="" alt="" class="lb-image lb-image-orig hidden" aria-hidden="true" />
+
+            <!-- Before/After Sliding Compare Bar (Clean preview mode only) -->
+            <div class="lb-compare-overlay hidden" id="lbCompareOverlay">
+              <span class="compare-label compare-label-left">Original</span>
+              <span class="compare-label compare-label-right">Upscaled</span>
+              <div class="compare-divider" aria-hidden="true">
+                <span class="compare-handle">&#8596;</span>
+              </div>
+              <input
+                type="range"
+                id="lbCompareSlider"
+                class="compare-range"
+                min="0"
+                max="100"
+                value="50"
+                aria-label="Slide to compare original and upscaled image quality"
+              />
+            </div>
 
             <!-- Simulated Desktop Rice Topbar -->
             <div class="mock-desktop-ui" aria-hidden="true">
@@ -343,6 +386,6 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="data/wallpapers.js?v=1644"></script>
-  <script src="app.js?v=1478_upscale2"></script>
+  <script src="app.js?v=1644_crop1"></script>
 </body>
 </html>

@@ -56,6 +56,7 @@
     previewMode: "clean",
     hasUpscaylServer: false,
     upscaled: null,
+    mobileCrop: { panX: 0.5, panY: 0.5, zoom: 1 },
     colCount: 4,
     colElements: [],
     colHeights: [],
@@ -89,7 +90,11 @@
     lbBackdrop: document.getElementById("lbBackdrop"),
     lbClose: document.getElementById("lbClose"),
     lbStage: document.getElementById("lbStage"),
+    lbCanvas: document.getElementById("lbCanvas"),
     lbImage: document.getElementById("lbImage"),
+    lbImageOrig: document.getElementById("lbImageOrig"),
+    lbCompareOverlay: document.getElementById("lbCompareOverlay"),
+    lbCompareSlider: document.getElementById("lbCompareSlider"),
     lbSpinner: document.getElementById("lbSpinner"),
     lbPrev: document.getElementById("lbPrev"),
     lbNext: document.getElementById("lbNext"),
@@ -121,6 +126,13 @@
     upscaleBtn: document.getElementById("upscaleBtn"),
     upscaleCompareBtn: document.getElementById("upscaleCompareBtn"),
     upscaleStatus: document.getElementById("upscaleStatus"),
+    lbMobileCropBar: document.getElementById("lbMobileCropBar"),
+    cropPanX: document.getElementById("cropPanX"),
+    cropPanY: document.getElementById("cropPanY"),
+    cropZoom: document.getElementById("cropZoom"),
+    cropZoomLabel: document.getElementById("cropZoomLabel"),
+    cropResetBtn: document.getElementById("cropResetBtn"),
+    mobileCropDownloadBtn: document.getElementById("mobileCropDownloadBtn"),
     toast: document.getElementById("toast"),
   };
 
@@ -616,6 +628,18 @@
     if (el.mockWin11Date) el.mockWin11Date.textContent = slashDate;
   }
 
+  function updateCompareOverlay() {
+    const showCompare = Boolean(
+      state.upscaled && state.upscaled.compare && state.previewMode === "clean"
+    );
+    el.lbImageOrig.classList.toggle("hidden", !showCompare);
+    el.lbCompareOverlay.classList.toggle("hidden", !showCompare);
+    if (showCompare) {
+      const val = el.lbCompareSlider.value || "50";
+      el.lbCanvas.style.setProperty("--split", `${val}%`);
+    }
+  }
+
   function resetUpscaleUI(item) {
     state.upscaled = null;
     const isGif = item && item.format === "GIF";
@@ -623,30 +647,130 @@
     el.upscaleBtn.disabled = false;
     el.upscaleBtn.textContent = "Upscale";
     el.upscaleCompareBtn.classList.add("hidden");
+    el.lbImageOrig.src = "";
+    el.lbCompareSlider.value = "50";
+    el.lbCanvas.style.setProperty("--split", "50%");
+    updateCompareOverlay();
     el.upscaleStatus.textContent = state.hasUpscaylServer ? "Upscayl AI ready" : "Browser Upscale";
   }
 
-  function applyUpscaledView(showUpscaled) {
+  function applyUpscaledView(compareMode) {
     const item = state.filtered[state.activeIndex];
     if (!item || !state.upscaled) return;
-    state.upscaled.showing = showUpscaled;
+    state.upscaled.compare = compareMode;
 
-    if (showUpscaled) {
-      el.lbImage.src = state.upscaled.url;
-      el.lbDownload.href = state.upscaled.url;
-      el.lbDownload.download = state.upscaled.filename;
-      el.lbResolution.textContent = `${state.upscaled.width} × ${state.upscaled.height}`;
-      el.lbFormatSize.textContent = `PNG · ${formatBytes(state.upscaled.sizeBytes)}`;
-      el.upscaleCompareBtn.textContent = "Show Original";
-      el.upscaleStatus.textContent = `${state.upscaled.scale}x ${state.upscaled.label} (${state.upscaled.width}×${state.upscaled.height})`;
+    el.lbImage.src = state.upscaled.url;
+    el.lbImageOrig.src = assetUrl(item.src);
+    el.lbDownload.href = state.upscaled.url;
+    el.lbDownload.download = state.upscaled.filename;
+    el.lbResolution.textContent = `${state.upscaled.width} × ${state.upscaled.height}`;
+    el.lbFormatSize.textContent = `PNG · ${formatBytes(state.upscaled.sizeBytes)}`;
+    el.upscaleCompareBtn.textContent = compareMode ? "Full Upscaled" : "Compare Split";
+    el.upscaleStatus.textContent = `${state.upscaled.scale}x ${state.upscaled.label} (${state.upscaled.width}×${state.upscaled.height})`;
+    updateCompareOverlay();
+  }
+
+  const MOBILE_FRAME_ASPECT = 9 / 19.5;
+
+  function computeMobileCropRect(natW, natH) {
+    const imgAspect = natW / Math.max(natH, 1);
+    let baseCropW;
+    let baseCropH;
+    if (imgAspect > MOBILE_FRAME_ASPECT) {
+      baseCropH = natH;
+      baseCropW = natH * MOBILE_FRAME_ASPECT;
     } else {
-      el.lbImage.src = assetUrl(item.src);
-      el.lbDownload.href = assetUrl(item.src);
-      el.lbDownload.download = item.filename;
-      el.lbResolution.textContent = `${item.width} × ${item.height}`;
-      el.lbFormatSize.textContent = `${item.format} · ${formatBytes(item.sizeBytes)}`;
-      el.upscaleCompareBtn.textContent = "Show Upscaled";
-      el.upscaleStatus.textContent = `Original (${item.width}×${item.height})`;
+      baseCropW = natW;
+      baseCropH = natW / MOBILE_FRAME_ASPECT;
+    }
+    const zoom = Math.max(1, Math.min(3, state.mobileCrop.zoom));
+    const cropW = baseCropW / zoom;
+    const cropH = baseCropH / zoom;
+    const sx = (natW - cropW) * state.mobileCrop.panX;
+    const sy = (natH - cropH) * state.mobileCrop.panY;
+    return { sx, sy, cropW, cropH };
+  }
+
+  function applyMobileCropPreview() {
+    if (state.previewMode !== "mobile") {
+      el.lbImage.style.width = "";
+      el.lbImage.style.height = "";
+      el.lbImage.style.left = "";
+      el.lbImage.style.top = "";
+      return;
+    }
+    const item = state.filtered[state.activeIndex];
+    const natW = el.lbImage.naturalWidth || item?.width || 1920;
+    const natH = el.lbImage.naturalHeight || item?.height || 1080;
+    const { sx, sy, cropW, cropH } = computeMobileCropRect(natW, natH);
+
+    el.lbImage.style.width = `${(natW / cropW) * 100}%`;
+    el.lbImage.style.height = `${(natH / cropH) * 100}%`;
+    el.lbImage.style.left = `${-(sx / cropW) * 100}%`;
+    el.lbImage.style.top = `${-(sy / cropH) * 100}%`;
+  }
+
+  function syncMobileCropSliders() {
+    el.cropPanX.value = String(Math.round(state.mobileCrop.panX * 100));
+    el.cropPanY.value = String(Math.round(state.mobileCrop.panY * 100));
+    el.cropZoom.value = String(Math.round(state.mobileCrop.zoom * 100));
+    el.cropZoomLabel.textContent = `${state.mobileCrop.zoom.toFixed(1)}x`;
+    applyMobileCropPreview();
+  }
+
+  function resetMobileCrop() {
+    state.mobileCrop = { panX: 0.5, panY: 0.5, zoom: 1 };
+    syncMobileCropSliders();
+  }
+
+  async function downloadMobileCropped() {
+    const item = state.filtered[state.activeIndex];
+    if (!item) return;
+
+    const srcUrl = state.upscaled ? state.upscaled.url : assetUrl(item.src);
+    el.mobileCropDownloadBtn.disabled = true;
+    el.mobileCropDownloadBtn.textContent = "Cropping…";
+
+    try {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = srcUrl;
+      });
+      const natW = img.naturalWidth;
+      const natH = img.naturalHeight;
+      const { sx, sy, cropW, cropH } = computeMobileCropRect(natW, natH);
+
+      const outW = Math.min(2160, Math.max(1080, Math.round(cropW)));
+      const outH = Math.round(outW / MOBILE_FRAME_ASPECT);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, outW, outH);
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stem = item.filename.replace(/\.[^.]+$/, "");
+      a.href = blobUrl;
+      a.download = `${stem}_mobile_${outW}x${outH}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      showToast(`Downloaded cropped ${outW}×${outH} PNG`);
+    } catch (err) {
+      console.error("Mobile crop failed:", err);
+      showToast("Could not export cropped image");
+    } finally {
+      el.mobileCropDownloadBtn.disabled = false;
+      el.mobileCropDownloadBtn.textContent = "Download Cropped";
     }
   }
 
@@ -720,7 +844,7 @@
       }
 
       if (state.filtered[state.activeIndex]?.src !== targetSrc) return;
-      state.upscaled = { ...result, showing: true };
+      state.upscaled = { ...result, compare: true };
       el.upscaleCompareBtn.classList.remove("hidden");
       applyUpscaledView(true);
       showToast(`Upscaled to ${result.width}×${result.height}`);
@@ -742,6 +866,7 @@
 
     updateMockClocks();
     resetUpscaleUI(item);
+    resetMobileCrop();
     el.lightbox.classList.remove("hidden");
     document.body.style.overflow = "hidden";
 
@@ -750,6 +875,7 @@
     el.lbImage.onload = () => {
       el.lbSpinner.classList.add("hidden");
       el.lbImage.style.opacity = "1";
+      applyMobileCropPreview();
     };
     el.lbImage.src = assetUrl(item.src);
     el.lbImage.alt = item.title;
@@ -821,6 +947,11 @@
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.mode === mode);
     });
+    const item = state.filtered[state.activeIndex];
+    const showMobileCrop = mode === "mobile" && item && item.format !== "GIF";
+    el.lbMobileCropBar.classList.toggle("hidden", !showMobileCrop);
+    applyMobileCropPreview();
+    updateCompareOverlay();
   }
 
   async function copyText(text, successMsg) {
@@ -926,8 +1057,59 @@
 
     el.upscaleBtn.addEventListener("click", handleUpscale);
     el.upscaleCompareBtn.addEventListener("click", () => {
-      if (state.upscaled) applyUpscaledView(!state.upscaled.showing);
+      if (state.upscaled) applyUpscaledView(!state.upscaled.compare);
     });
+
+    el.lbCompareSlider.addEventListener("input", () => {
+      el.lbCanvas.style.setProperty("--split", `${el.lbCompareSlider.value}%`);
+    });
+
+    el.cropPanX.addEventListener("input", () => {
+      state.mobileCrop.panX = Number(el.cropPanX.value) / 100;
+      applyMobileCropPreview();
+    });
+    el.cropPanY.addEventListener("input", () => {
+      state.mobileCrop.panY = Number(el.cropPanY.value) / 100;
+      applyMobileCropPreview();
+    });
+    el.cropZoom.addEventListener("input", () => {
+      state.mobileCrop.zoom = Number(el.cropZoom.value) / 100;
+      el.cropZoomLabel.textContent = `${state.mobileCrop.zoom.toFixed(1)}x`;
+      applyMobileCropPreview();
+    });
+    el.cropResetBtn.addEventListener("click", resetMobileCrop);
+    el.mobileCropDownloadBtn.addEventListener("click", downloadMobileCropped);
+
+    // Drag-to-pan directly inside the Lockscreen phone frame
+    let dragState = null;
+    el.lbCanvas.addEventListener("pointerdown", (e) => {
+      if (state.previewMode !== "mobile") return;
+      dragState = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        panX: state.mobileCrop.panX,
+        panY: state.mobileCrop.panY,
+      };
+      el.lbCanvas.classList.add("dragging");
+      el.lbCanvas.setPointerCapture(e.pointerId);
+    });
+    el.lbCanvas.addEventListener("pointermove", (e) => {
+      if (!dragState || e.pointerId !== dragState.id) return;
+      const rect = el.lbCanvas.getBoundingClientRect();
+      const dx = (e.clientX - dragState.startX) / Math.max(rect.width, 1);
+      const dy = (e.clientY - dragState.startY) / Math.max(rect.height, 1);
+      state.mobileCrop.panX = Math.max(0, Math.min(1, dragState.panX - dx * 0.7));
+      state.mobileCrop.panY = Math.max(0, Math.min(1, dragState.panY - dy * 0.7));
+      syncMobileCropSliders();
+    });
+    const endDrag = (e) => {
+      if (!dragState || e.pointerId !== dragState.id) return;
+      dragState = null;
+      el.lbCanvas.classList.remove("dragging");
+    };
+    el.lbCanvas.addEventListener("pointerup", endDrag);
+    el.lbCanvas.addEventListener("pointercancel", endDrag);
 
     document.addEventListener("keydown", (e) => {
       const inInput = document.activeElement === el.searchInput || document.activeElement?.tagName === "SELECT";
