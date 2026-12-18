@@ -317,10 +317,34 @@ def process_repo_images(page_entries: dict) -> list[dict]:
     return items
 
 
+def parse_pack3_themes() -> tuple[dict[str, str], set[str]]:
+    """Parse theme markdown pages for +++/Wallpapers-pack-3/Wallpapers-main/pages/*.md."""
+    theme_map: dict[str, str] = {}
+    favorites_set: set[str] = set()
+    pages_dir = PLUS_DIR / "Wallpapers-pack-3" / "Wallpapers-main" / "pages"
+    if not pages_dir.exists():
+        return theme_map, favorites_set
+
+    for md_path in sorted(pages_dir.glob("*.md")):
+        stem = md_path.stem.lower()
+        if stem == "all":
+            continue
+        text = md_path.read_text(encoding="utf-8", errors="replace")
+        for m in re.finditer(r"\(/images/([^)]+)\)", text):
+            fname = m.group(1).strip()
+            if stem == "favorites":
+                favorites_set.add(fname)
+            elif fname not in theme_map:
+                theme_map[fname] = stem
+
+    return theme_map, favorites_set
+
+
 def process_plus_collection() -> list[dict]:
     if not PLUS_DIR.exists():
         return []
 
+    pack3_themes, pack3_favorites = parse_pack3_themes()
     plus_files = sorted(
         [
             p for p in PLUS_DIR.rglob("*")
@@ -336,6 +360,8 @@ def process_plus_collection() -> list[dict]:
         parts = rel_from_plus.parts
         pack = parts[0] if len(parts) >= 2 else "+++ Collection"
         theme = parts[-2] if len(parts) >= 2 else "general"
+        if pack == "Wallpapers-pack-3" and theme == "images":
+            theme = pack3_themes.get(fpath.name, "others")
         theme_slug = theme.lower()
 
         ext = fpath.suffix.lower()
